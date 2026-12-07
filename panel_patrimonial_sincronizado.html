@@ -321,7 +321,7 @@ tr.rate-row .rubro-cell{font-style:italic;color:var(--text2);font-size:12px}
 <div class="header">
   <div class="eyebrow"><span class="pulse"></span> SPL / SPOTSLINE · SISTEMAS DE GESTIÓN</div>
   <h1>Situación Patrimonial</h1>
-  <div class="sub">Activo, Pasivo y ratios, mes a mes y por empresa. <span id="sync-status" style="opacity:.8"></span> <span id="userBadge" style="opacity:.8"></span> <span title="ARCA = deuda del día (sin mirar Cancelado) · Sueldos = todo lo del mes" style="opacity:.8;font-size:.85em;border:1px solid currentColor;border-radius:8px;padding:0 6px">versión 07/12</span></div>
+  <div class="sub">Activo, Pasivo y ratios, mes a mes y por empresa. <span id="sync-status" style="opacity:.8"></span> <span id="userBadge" style="opacity:.8"></span> <span title="ARCA = deuda del día (sin mirar Cancelado) · Sueldos = todo lo del mes" style="opacity:.8;font-size:.85em;border:1px solid currentColor;border-radius:8px;padding:0 6px">versión 07/12 b</span></div>
 </div>
 
 <div class="main">
@@ -1605,7 +1605,7 @@ const METODOLOGIA = [
     ['Deudas bancarias (Corriente / No Corriente)', 'Se importa junto con todo lo demás (hoja "Créditos Bancarios"): excluye filas que no son de SPL/Spotsline (ej. préstamos a nombre de una persona). Capital = Capital, Intereses = Int. Financiero + Int. Resarcitorio, Total = Cuota. Para cada mes, quedan las cuotas con Fecha de Pago posterior al cierre de ese mes, separadas en Corriente/No Corriente por Vencimiento (12 meses desde ese mismo mes). Se recalcula mes a mes, no es una foto única. Detalle desplegable con la lupa 🔎.'],
     ['Proveedores Locales', 'Se consulta en vivo el panel de Proveedores (tabla "proveedores" en Supabase) al apretar "Sincronizar Paneles": suma el campo deuda de las filas de la empresa correspondiente más las marcadas "Ambas".'],
     ['Proveedores Exterior', 'Se importa junto con todo lo demás (hoja "DEUDA EXT"): ya viene en pesos (columna Saldo AR$, calculada con el TC que corresponde a cada cuota), no se re-convierte con la fila de Tipo de Cambio del dashboard. Para cada mes, queda lo que tiene Fecha de Pago desde el inicio de ese mes en adelante (todavía no pagado). Detalle desplegable con la lupa 🔎 (incluye proveedor, factura y monto original en USD).'],
-    ['Obligaciones Impositivas', 'Se importa junto con todo lo demás al apretar "Importar Cash Flow" (hoja "Deudas ARCA"): Capital = Saldo, Intereses = IntResarcitorio + IntPunitorio. La hoja es la deuda del día: se toma todo lo que figura, diga Cancelado SI o NO, y se aplica al mes más reciente del Cash Flow. Detalle desplegable con la lupa 🔎.'],
+    ['Obligaciones Impositivas', 'Se importa junto con todo lo demás al apretar "Importar Cash Flow" (hoja "Deudas ARCA"): Capital = Saldo, Intereses = IntResarcitorio + IntPunitorio. La hoja es la deuda del día de la carga: se toma todo lo que figura, diga Cancelado SI o NO, y va al mes que se elige en la vista previa (por defecto, el mes de hoy). Detalle desplegable con la lupa 🔎.'],
     ['Deudas fiscales AFIP (Corriente / No Corriente)', 'Se importa junto con todo lo demás (hoja "Planes ARCA"): son planes de pago en cuotas, cada una con Capital + Interés Financiero + Interés Resarcitorio. Para cada mes, quedan las cuotas con Fecha de Pago posterior al cierre de ese mes (todavía no pagadas a esa fecha), separadas en Corriente/No Corriente según si el Vencimiento cae dentro de los 12 meses siguientes a ESE mismo mes — no a hoy. Se recalcula mes a mes, así que junio, julio y agosto pueden traer números distintos entre sí. Detalle desplegable con la lupa 🔎.'],
     ['Otras deudas (Corriente / No Corriente)', 'Se importa junto con todo lo demás (hoja "Planes de Pago" — planes con Rentas/ARBA y similares, fuera de AFIP/ARCA). Para cada mes, quedan las cuotas con Fecha de Pago posterior al cierre de ese mes, separadas en Corriente/No Corriente por Vencimiento (12 meses desde ese mismo mes). Detalle desplegable con la lupa 🔎.'],
     ['Otras deudas fiscales (No Corriente), Demandas', '"Mundo deuda" — todavía en definición.']
@@ -1852,7 +1852,7 @@ function handleCFFile(e){
     let arcaHtml;
     if(arcaParsed){
       const rows = ['spl','spotsline'].map(ent=>`<tr><td>${ent==='spl'?'SPL':'Spotsline'}</td><td>${fmtMoney(sumTotal(arcaParsed.items[ent]))}</td></tr>`).join('');
-      arcaHtml = `<div class="desc" style="margin-top:14px"><b>Obligaciones Impositivas</b> — hoja <b>${arcaParsed.sheetName}</b>. Es un dato puntual (no tiene Fecha de Pago para reconstruir meses pasados) — se aplica solo a <b>${MESES[arcaParsed.lastMonth.month]} ${arcaParsed.lastMonth.year}</b>, el mes más reciente. Los meses anteriores de este rubro se cargan a mano.</div>
+      arcaHtml = `<div class="desc" style="margin-top:14px"><b>Obligaciones Impositivas</b> — hoja <b>${arcaParsed.sheetName}</b>. Es la deuda del día de la carga (se toma todo, diga Cancelado SI o NO). Va al mes que elijas: <select id="cfArcaMes" style="font-size:12.5px;padding:2px 6px">${arcaMesOpciones(parsed.monthKeys, arcaParsed.lastMonth)}</select> — los demás meses de este rubro no se tocan.</div>
         <table><thead><tr><th></th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>`;
     } else {
       arcaHtml = `<div class="desc" style="margin-top:14px;color:var(--text3)">Obligaciones Impositivas: no encontré la hoja "Deudas ARCA" en este archivo (${arcaError}). Ese rubro no se actualiza.</div>`;
@@ -1921,6 +1921,21 @@ function cfSelectorHtml(ctx){
     <div class="desc" style="margin:8px 0 0;font-size:11.5px">Los rubros sin tildar no se tocan: quedan como están en el panel (incluidas las correcciones manuales).</div>
   </div>`;
 }
+// 07/12/2026 (pedido de Carla): la deuda ARCA es la del día de la carga y va al mes que se elige en la vista previa
+// (por defecto el mes de hoy si está en el Cash Flow; si no, el más reciente).
+function arcaMesOpciones(monthKeys, lastMonth){
+  const hoy = new Date();
+  const ks = monthKeys.slice().sort((a,b)=> a.year-b.year || a.month-b.month);
+  const hayHoy = ks.some(k=>k.year===hoy.getFullYear() && k.month===hoy.getMonth());
+  const def = hayHoy ? {year:hoy.getFullYear(), month:hoy.getMonth()} : lastMonth;
+  return ks.map(k=>`<option value="${k.year}-${k.month}" ${k.year===def.year&&k.month===def.month?'selected':''}>${MESES[k.month]} ${k.year}</option>`).join('');
+}
+function arcaMesElegido(lastMonth){
+  const el = document.getElementById('cfArcaMes');
+  if(!el || !el.value) return lastMonth;
+  const [y,m] = el.value.split('-').map(Number);
+  return {year:y, month:m};
+}
 function cfRubrosElegidos(){
   return new Set([...document.querySelectorAll('input.cf-rubro:checked')].map(x=>x.value));
 }
@@ -1942,6 +1957,7 @@ async function confirmCFImport(){
   if(!sel.size) return;
   const {parsed, arcaParsed, planesParsed, creditosParsed, sueldosParsed, desvincParsed, otrasParsed, deudaExtParsed, filename, file, hojas} = cfImportCtx;
   const monthKeys = parsed.monthKeys;
+  const arcaMes = arcaParsed ? arcaMesElegido(arcaParsed.lastMonth) : null;
   const importId = newImportId(), nowIso = new Date().toISOString();
   const skippedFrozen = [], applied = [];
   const sumT = arr => arr.reduce((a,i)=>a+i.total,0);
@@ -1971,7 +1987,7 @@ async function confirmCFImport(){
         applied.push({e:entity, y:year, m:month, f:'moneda_extranjera', v:vals.moneda_extranjera||0, u:'USD'});
       }
 
-      if(sel.has('oblig_impositivas') && arcaParsed && year===arcaParsed.lastMonth.year && month===arcaParsed.lastMonth.month){
+      if(sel.has('oblig_impositivas') && arcaParsed && year===arcaMes.year && month===arcaMes.month){
         const items = arcaParsed.items[entity];
         setF('oblig_impositivas', sumT(items), {items});
       }
