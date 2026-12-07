@@ -1470,7 +1470,7 @@ const INFO_RUBROS = {
   proveedores_loc:['Lo que se les debe a proveedores locales por facturas recibidas.','Si crece más rápido que las compras, se les está pagando más lento. El detalle está en el panel de Proveedores.'],
   deudas_fiscales_cte:['Cuotas de planes de pago con ARCA que vencen dentro de los próximos 12 meses.','Es deuda refinanciada: hay que pagar la cuota para no caer el plan. Compará con la parte No Corriente para ver cuánto se viene encima este año.'],
   deudas_bancarias_cte:['Cuotas de préstamos bancarios que vencen dentro de los próximos 12 meses.','Muestra cuánto del crédito hay que devolver este año. Si pasa plata de No Corriente a Corriente es normal: se acerca el vencimiento.'],
-  sueldos:['Sueldos y cargas sociales devengados en el mes y todavía no pagados.','Es deuda de muy corto plazo y prioritaria. Debería ser cercana a cero salvo los días entre el cierre y el pago.'],
+  sueldos:['Sueldos y cargas sociales devengados en el mes (todo lo del mes, pagado o no).','Es deuda de muy corto plazo y prioritaria. Tocá 🔎 para ver el detalle.'],
   desvinculaciones_cte:['Cuotas de indemnizaciones a ex empleados que vencen en los próximos 12 meses.','Compromiso fijo pactado. Tocá 🔎 para ver cada cuota.'],
   otras_deudas_cte:['Cuotas de otros planes de pago (Rentas, ARBA y similares) que vencen en los próximos 12 meses.','Igual que Deudas fiscales AFIP: cuotas que hay que sostener para no perder el plan.'],
   demandas:['Juicios o reclamos con posible pago futuro.','Todavía en definición: falta la fuente.'],
@@ -1600,12 +1600,12 @@ const METODOLOGIA = [
   ]},
   {group:'Pasivo', items:[
     ['Cheques emitidos', 'Se importa desde la hoja "Ch Propios" del Cash Flow con "Importar Cash Flow": suma el Importe de los cheques cuya Fecha de Pago es posterior al cierre de cada mes (es decir, todavía no cobrados a esa fecha).'],
-    ['Sueldos y Jornales', 'Se importa junto con todo lo demás (hoja "Sueldos y CCSS"): para cada mes, suma solo el Importe de las filas cuyo Mes Devengado es ese mes y que no están pagadas (Estado en pago ≠ SI) — no es un acumulado de meses anteriores. Detalle desplegable con la lupa 🔎.'],
+    ['Sueldos y Jornales', 'Se importa junto con todo lo demás (hoja "Sueldos y CCSS"): para cada mes, suma el Importe de todas las filas cuyo Mes Devengado es ese mes, estén pagadas o no (no se mira Estado en pago) — no es un acumulado de meses anteriores. Detalle desplegable con la lupa 🔎.'],
     ['Desvinculaciones (Corriente / No Corriente)', 'Se importa junto con todo lo demás (hoja "Desvinculaciones"): son cuotas de indemnizaciones a ex-empleados. Para cada mes, quedan las cuotas cuya Fecha de Pago es posterior al cierre de ese mes (todavía no pagadas a esa fecha), separadas en Corriente/No Corriente según si el Vencimiento cae dentro de los 12 meses siguientes a ESE mes. Detalle desplegable con la lupa 🔎.'],
     ['Deudas bancarias (Corriente / No Corriente)', 'Se importa junto con todo lo demás (hoja "Créditos Bancarios"): excluye filas que no son de SPL/Spotsline (ej. préstamos a nombre de una persona). Capital = Capital, Intereses = Int. Financiero + Int. Resarcitorio, Total = Cuota. Para cada mes, quedan las cuotas con Fecha de Pago posterior al cierre de ese mes, separadas en Corriente/No Corriente por Vencimiento (12 meses desde ese mismo mes). Se recalcula mes a mes, no es una foto única. Detalle desplegable con la lupa 🔎.'],
     ['Proveedores Locales', 'Se consulta en vivo el panel de Proveedores (tabla "proveedores" en Supabase) al apretar "Sincronizar Paneles": suma el campo deuda de las filas de la empresa correspondiente más las marcadas "Ambas".'],
     ['Proveedores Exterior', 'Se importa junto con todo lo demás (hoja "DEUDA EXT"): ya viene en pesos (columna Saldo AR$, calculada con el TC que corresponde a cada cuota), no se re-convierte con la fila de Tipo de Cambio del dashboard. Para cada mes, queda lo que tiene Fecha de Pago desde el inicio de ese mes en adelante (todavía no pagado). Detalle desplegable con la lupa 🔎 (incluye proveedor, factura y monto original en USD).'],
-    ['Obligaciones Impositivas', 'Se importa junto con todo lo demás al apretar "Importar Cash Flow" (hoja "Deudas ARCA"): Capital = Saldo, Intereses = IntResarcitorio + IntPunitorio. Como esta hoja no tiene Fecha de Pago, para cada mes se toma como "todavía pendiente" lo que tiene Vencimiento posterior al cierre de ese mes. Se recalcula mes a mes. Detalle desplegable con la lupa 🔎.'],
+    ['Obligaciones Impositivas', 'Se importa junto con todo lo demás al apretar "Importar Cash Flow" (hoja "Deudas ARCA"): Capital = Saldo, Intereses = IntResarcitorio + IntPunitorio. La hoja es la deuda del día: se toma todo lo que figura, diga Cancelado SI o NO, y se aplica al mes más reciente del Cash Flow. Detalle desplegable con la lupa 🔎.'],
     ['Deudas fiscales AFIP (Corriente / No Corriente)', 'Se importa junto con todo lo demás (hoja "Planes ARCA"): son planes de pago en cuotas, cada una con Capital + Interés Financiero + Interés Resarcitorio. Para cada mes, quedan las cuotas con Fecha de Pago posterior al cierre de ese mes (todavía no pagadas a esa fecha), separadas en Corriente/No Corriente según si el Vencimiento cae dentro de los 12 meses siguientes a ESE mismo mes — no a hoy. Se recalcula mes a mes, así que junio, julio y agosto pueden traer números distintos entre sí. Detalle desplegable con la lupa 🔎.'],
     ['Otras deudas (Corriente / No Corriente)', 'Se importa junto con todo lo demás (hoja "Planes de Pago" — planes con Rentas/ARBA y similares, fuera de AFIP/ARCA). Para cada mes, quedan las cuotas con Fecha de Pago posterior al cierre de ese mes, separadas en Corriente/No Corriente por Vencimiento (12 meses desde ese mismo mes). Detalle desplegable con la lupa 🔎.'],
     ['Otras deudas fiscales (No Corriente), Demandas', '"Mundo deuda" — todavía en definición.']
@@ -2397,15 +2397,16 @@ function parseDeudasArcaSheet(workbook, monthKeys){
     const empresa = normEmpresa(eCell ? eCell.v : null);
     if(!empresa) continue;
     const g = (c)=> (c===undefined) ? null : (ws[XLSX.utils.encode_cell({r,c})]||{}).v;
+    // 07/12/2026 (pedido de Carla): la hoja Deudas ARCA es la deuda del día. Se toma TODO lo que figura,
+    // sin mirar la columna Cancelado (SI/NO).
     const cancelado = String(g(col.cancelado) || '').trim().toUpperCase();
-    if(cancelado==='SI') continue; // ya pagada, no es deuda pendiente
     const vencRaw = g(col.venc);
     const venc = (vencRaw instanceof Date) ? vencRaw : null;
     const saldo = Number(g(col.saldo)) || 0;
     const intres = Number(g(col.intres)) || 0;
     const intpun = Number(g(col.intpun)) || 0;
     const total = Number(g(col.total)) || 0;
-    items[empresa].push({empresa, venc, vencimiento: venc, saldo, intereses: intres+intpun, total, impuesto: g(col.impuesto)||'', concepto: g(col.concepto)||''});
+    items[empresa].push({empresa, venc, vencimiento: venc, saldo, intereses: intres+intpun, total, impuesto: g(col.impuesto)||'', concepto: g(col.concepto)||'', cancelado});
   }
   // Es una foto de "hoy": no hay Fecha de Pago para reconstruir meses pasados, así que se aplica
   // solo al mes más reciente del Cash Flow (el último de monthKeys) — los anteriores quedan a cargar a mano.
@@ -2414,7 +2415,7 @@ function parseDeudasArcaSheet(workbook, monthKeys){
   return {sheetName, items, lastMonth};
 }
 
-/* ============ IMPORTAR SUELDOS Y CCSS (solo lo devengado de cada mes, sin pagar) ============ */
+/* ============ IMPORTAR SUELDOS Y CCSS (todo lo devengado de cada mes, pagado o no) ============ */
 function parseSueldosSheet(workbook, monthKeys){
   const sheetName = workbook.SheetNames.find(n=>/sueldo/i.test(n) && /ccss/i.test(n));
   if(!sheetName) throw new Error('No encontré una hoja "Sueldos y CCSS" en este archivo.');
@@ -2446,12 +2447,12 @@ function parseSueldosSheet(workbook, monthKeys){
     const empresa = normEmpresa(eCell ? eCell.v : null);
     if(!empresa) continue;
     const g = (c)=> (c===undefined) ? null : (ws[XLSX.utils.encode_cell({r,c})]||{}).v;
+    // 07/12/2026 (pedido de Carla): se trae todo lo devengado del mes, esté pagado o no (no se mira "Estado en pago").
     const estado = String(g(col.estado) || '').trim().toUpperCase();
-    if(estado==='SI') continue; // ya pagado
     const mdRaw = g(col.mesDeveng);
     const mesDeveng = (mdRaw instanceof Date) ? mdRaw : null;
     const importe = Number(g(col.importe)) || 0;
-    rows.push({empresa, mesDeveng, importe, impuesto: g(col.concepto)||'', concepto: g(col.ref)||''});
+    rows.push({empresa, mesDeveng, importe, impuesto: g(col.concepto)||'', concepto: g(col.ref)||'', estado});
   }
   const results = {spl:{}, spotsline:{}};
   ['spl','spotsline'].forEach(e=>{
